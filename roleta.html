@@ -105,6 +105,12 @@ em{font-style:normal}
 .winners .row{font-size:calc(var(--u)*2.6);color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .winners .row span{padding:6px 14px;border-radius:999px;background:#151012;border:1px solid var(--line)}
 .winners .row b{color:var(--gold);font-weight:600}
+#s-atracao.rank{gap:calc(var(--u)*1.8)}
+#s-atracao.rank .lede{display:none}
+#s-atracao.rank .wheel{width:min(70vw,30vh,760px)}
+#s-atracao.rank .logo{height:min(13vh,30vw)}
+.winners .row{gap:6px}
+.winners .row span{padding:5px 12px;font-size:calc(var(--u)*2.3)}
 
 .dica{font-family:var(--serif);font-style:italic;font-size:calc(var(--u)*3.4);color:var(--muted);min-height:1.4em}
 .btnrow{display:flex;gap:calc(var(--u)*3);align-items:center;flex-wrap:wrap;justify-content:center}
@@ -248,14 +254,14 @@ td.code{font-family:var(--display);letter-spacing:.14em;font-size:17px}
   <p class="lede">Toda cliente sai com prêmio. Nenhuma casa vazia na roleta.</p>
   <div class="wheel" id="wAtr"><div class="halo"></div><canvas class="disc"></canvas><canvas class="rim"></canvas><div class="hub">LV<small>SORTE</small></div></div>
   <button class="cta pulse" id="btnComecar" type="button">TOQUE PARA GIRAR</button>
-  <div class="winners" id="winners" hidden><p class="lab">ÚLTIMAS GANHADORAS</p><div class="row" id="winRow"></div></div>
+  <div class="winners" id="winners" hidden><p class="lab">🏆 ÚLTIMAS 5 GANHADORAS</p><div class="row" id="winRow"></div></div>
   <div class="ticker" id="ticker"><div class="track" id="track"></div></div>
   <p class="fine">Ao girar você confirma ter 18 anos ou mais · Promoção válida só na loja</p>
 </section>
 
 <!-- 2. ROLETA -->
 <section class="screen" id="s-roleta" hidden>
-  <div class="steps"><i class="on"></i><i></i>&nbsp;PASSO 1 DE 2</div>
+  <div class="steps"><i class="on"></i><i></i><i></i>&nbsp;PASSO 1 DE 3</div>
   <h1 class="h1" style="font-size:calc(var(--u)*11)">BOA <em>SORTE!</em></h1>
   <div class="wheel big" id="wGo"><div class="halo"></div><canvas class="disc"></canvas><canvas class="rim"></canvas>
     <svg class="ptr" id="ptr" viewBox="0 0 60 84" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0A8"/><stop offset=".5" stop-color="#FFC72C"/><stop offset="1" stop-color="#9A7000"/></linearGradient></defs><path d="M30 82 L5 22 A27 27 0 0 1 55 22 Z" fill="url(#pg)" stroke="#5c4300" stroke-width="2.5"/><circle cx="30" cy="25" r="10" fill="#E63329" stroke="#6B0E08" stroke-width="2"/><circle cx="27" cy="22" r="3" fill="#fff" opacity=".7"/></svg>
@@ -267,7 +273,7 @@ td.code{font-family:var(--display);letter-spacing:.14em;font-size:17px}
 <!-- 3. PRÊMIO -->
 <section class="screen" id="s-premio" hidden>
   <div class="rays"></div>
-  <div class="steps"><i class="on"></i><i class="on"></i>&nbsp;PASSO 2 DE 2</div>
+  <div class="steps"><i class="on"></i><i class="on"></i><i></i>&nbsp;PASSO 2 DE 3</div>
   <p class="eyebrow" id="pTitulo">VOCÊ GANHOU</p>
   <div class="ticket">
     <div class="ico" id="pIco"><img alt=""></div>
@@ -277,22 +283,22 @@ td.code{font-family:var(--display);letter-spacing:.14em;font-size:17px}
     <div class="prize-rule" id="pRegra"></div>
   </div>
   <button class="cta pulse" id="btnValidar" type="button">PEGAR MEU CUPOM</button>
-  <p class="fine">Toque para gerar o seu cupom</p>
+  <p class="fine">Falta só o seu nome para liberar o cupom</p>
 </section>
 
 <!-- 4. CADASTRO -->
 <section class="screen" id="s-cadastro" hidden style="gap:calc(var(--u)*1.8)">
   <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i>&nbsp;PASSO 3 DE 3</div>
-  <p class="eyebrow" style="letter-spacing:.18em">DADOS PARA LIBERAR <span id="cPremio" style="color:var(--ink)"></span></p>
+  <p class="eyebrow" style="letter-spacing:.18em">COMO VOCÊ SE CHAMA?</p>
+  <p class="lede" style="font-size:calc(var(--u)*3)">Seu primeiro nome aparece no ranking de ganhadoras. Prêmio: <b style="color:var(--gold);font-style:normal" id="cPremio"></b></p>
   <div class="fields">
-    <button class="fieldbox on" data-campo="nome" type="button"><span class="k">NOME</span><span class="v" id="vNome"></span></button>
-    <button class="fieldbox" data-campo="fone" type="button"><span class="k">WHATSAPP</span><span class="v" id="vFone"></span></button>
-    <button class="fieldbox" data-campo="nasc" type="button"><span class="k">NASCIMENTO</span><span class="v" id="vNasc"></span></button>
+    <button class="fieldbox on" data-campo="nome" type="button"><span class="k">PRIMEIRO NOME</span><span class="v" id="vNome"></span></button>
+    <span hidden><span id="vFone"></span><span id="vNasc"></span></span>
   </div>
-  <button class="aceite" id="aceite" type="button"><span class="box">✓</span><span>Aceito receber promoções da Las Vegas no meu WhatsApp. Posso pedir para sair quando quiser.</span></button>
+  <button class="aceite" id="aceite" type="button" hidden><span class="box">✓</span><span>Aceito receber promoções da Las Vegas no meu WhatsApp. Posso pedir para sair quando quiser.</span></button>
   <p class="erro" id="erro"></p>
   <div class="kb" id="kb"></div>
-  <div class="btnrow"><button class="ghost" id="btnVoltarCad" type="button">VOLTAR</button><button class="cta" id="btnConfirmar" type="button" disabled>GERAR MEU QR CODE</button></div>
+  <div class="btnrow"><button class="ghost" id="btnVoltarCad" type="button">VOLTAR</button><button class="cta" id="btnConfirmar" type="button" disabled>PEGAR MEU CUPOM</button></div>
 </section>
 
 <!-- 5. QR -->
@@ -363,7 +369,7 @@ const PADRAO = [
  {curto:'KIT VIP',chance:3,tipo:'produto',custo:60,destaque:true,nome:'KIT VIP',sub:'Kit VIP montado pela casa',regra:'Sorte grande! Retire o kit no caixa em compras a partir de R$ 100.',icone:'sacola'}
 ];
 const AJ_PADRAO = {validadeDias:30,bloqueioDias:30,segundosPremio:45,segundosOcioso:60,modo:'auto',pinAdmin:'2580',whatsappLoja:'5568992822275',
-  mensagemWhats:'Oi! Ganhei na Roleta Las Vegas 🎰 Prêmio: {PREMIO} | Código: {CODIGO}',idadeMinima:18};
+  mensagemWhats:'Oi! Sou {NOME} e ganhei na Roleta Las Vegas 🎰 Prêmio: {PREMIO} | Código: {CODIGO}',idadeMinima:18};
 const K_CAD='lv_roleta_cadastros', K_OLD='lv_roleta_config', K_PREM='lv_roleta_premios_v2', K_AJ='lv_roleta_ajustes_v2', K_SOM='lv_roleta_som';
 
 const ler=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
@@ -377,7 +383,7 @@ function carregarPremios(){
 }
 let premios=carregarPremios();
 let aj=Object.assign({},AJ_PADRAO,ler(K_AJ,{}));
-if(/\{NOME\}|\{ZAP\}|\{NASC\}/.test(aj.mensagemWhats))aj.mensagemWhats=AJ_PADRAO.mensagemWhats;
+if(/\{ZAP\}|\{NASC\}/.test(aj.mensagemWhats))aj.mensagemWhats=AJ_PADRAO.mensagemWhats;
 let som=ler(K_SOM,true)!==false;
 
 /* ================= ÍCONES ================= */
@@ -496,7 +502,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function pintarAtracao(){
   const items=premios.map(p=>'<span><i></i>'+(p.destaque?'<b>'+esc(p.nome)+'</b>':esc(p.nome))+'</span>').join('');
   $('#track').innerHTML=items+items;
-  const g=ganhadoras().slice(0,4);$('#winners').hidden=!g.length;
+  const g=ganhadoras().filter(r=>r.nome).slice(0,5);$('#winners').hidden=!g.length;$('#s-atracao').classList.toggle('rank',!!g.length);
   $('#winRow').innerHTML=g.map(r=>'<span>'+(r.nome?esc(soPrimeiro(r.nome))+' · ':'')+'<b>'+esc(r.premio)+'</b></span>').join('');
 }
 
@@ -537,12 +543,12 @@ function revelar(){
   $('#btnGirar').disabled=false;$('#dica').textContent='Arraste a roleta com o dedo ou toque em GIRAR';
   ir('premio');sVitoria(!!premio.destaque);confete(premio.destaque?260:160);
 }
-$('#btnValidar').onclick=()=>{sClique();atualizarGiro({origem:'Cupom exibido'});sVitoria(false);mostrarQR()};
+$('#btnValidar').onclick=()=>{sClique();campo='nome';nome='';pintarCad();ir('cadastro')};
 
 /* ================= CADASTRO ================= */
 const mFone=d=>!d?'':d.length<=2?'('+d:d.length<=7?'('+d.slice(0,2)+') '+d.slice(2):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
 const mNasc=d=>!d?'':d.length<=2?d:d.length<=4?d.slice(0,2)+'/'+d.slice(2):d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);
-function formOk(){return nome.trim().length>=2&&fone.length>=10&&nasc.length===8&&aceite}
+function formOk(){return nome.trim().length>=2}
 function pintarCad(){
   $('#cPremio').textContent=premio?premio.nome:'';
   const ph=t=>'<span class="ph">'+t+'</span>';
@@ -566,17 +572,13 @@ $('#kb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)di
 $$('.fieldbox').forEach(b=>b.onclick=()=>{sTecla();campo=b.dataset.campo;pintarCad()});
 $('#aceite').onclick=()=>{sTecla();aceite=!aceite;pintarCad()};
 $('#btnVoltarCad').onclick=()=>{sClique();ir('premio')};
-document.addEventListener('keydown',e=>{if(tela!=='cadastro'||!$('#admin').hidden)return;if(e.key==='Backspace'){e.preventDefault();digitar('⌫')}else if(e.key==='Tab'){e.preventDefault();campo=campo==='nome'?'fone':campo==='fone'?'nasc':'nome';pintarCad()}else if(e.key.length===1){const k=campo==='nome'?e.key.toUpperCase():e.key;if(campo==='nome'?/[A-ZÀ-Ü ]/.test(k):/[0-9]/.test(k))digitar(k)}});
+document.addEventListener('keydown',e=>{if(tela!=='cadastro'||!$('#admin').hidden)return;if(e.key==='Backspace'){e.preventDefault();digitar('⌫')}else if(e.key==='Tab'){e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();$('#btnConfirmar').click()}else if(e.key.length===1){const k=campo==='nome'?e.key.toUpperCase():e.key;if(campo==='nome'?/[A-ZÀ-Ü ]/.test(k):/[0-9]/.test(k))digitar(k)}});
 function idadeDe(d){if(!d||d.length!==8)return-1;const D=+d.slice(0,2),M=+d.slice(2,4),A=+d.slice(4);if(A<1900||M<1||M>12||D<1)return-1;const nd=new Date(A,M-1,D);if(nd.getDate()!==D||nd.getMonth()!==M-1)return-1;const h=new Date();let a=h.getFullYear()-A;const dm=h.getMonth()-(M-1);if(dm<0||(dm===0&&h.getDate()<D))a--;return a<0||a>115?-1:a}
 function atualizarGiro(extra){const l=cadastros();if(l[indice]){Object.assign(l[indice],extra);gravar(K_CAD,l)}}
 $('#btnConfirmar').onclick=()=>{
-  if(!formOk()){sErro();return}
-  const idade=idadeDe(nasc);
-  if(idade<0){sErro();$('#erro').textContent='Confira a data de nascimento (dia, mês e ano).';campo='nasc';pintarCad();return}
-  if(idade<aj.idadeMinima){atualizarGiro({origem:'Menor de idade - cupom nao entregue',idade});sErro();ir('menor');return}
-  const ant=cadastros().filter(r=>r.fone===fone&&r.codigo!==codigo).sort((a,b)=>b.ts-a.ts)[0];
-  repetido=!!(ant&&Date.now()-ant.ts<aj.bloqueioDias*864e5);
-  atualizarGiro({nome:nome.trim(),fone,foneFormatado:mFone(fone),nasc:mNasc(nasc),idade,origem:'Completou o cadastro',aceiteWhatsapp:'sim',repetido:repetido?'sim':'nao'});
+  if(!formOk()){sErro();$('#erro').textContent='Escreva seu primeiro nome.';return}
+  nome=nome.trim().split(' ')[0];repetido=false;
+  atualizarGiro({nome,origem:'Cupom exibido'});
   sVitoria(false);mostrarQR();
 };
 
@@ -588,7 +590,7 @@ let iConta=null;
 function ehTotem(){if(aj.modo==='totem')return true;if(aj.modo==='celular')return false;
   const tela=Math.min(screen.width,screen.height);return !(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&tela<700)}
 function mostrarQR(){
-  $('#qSaud').textContent='FALTA UM TOQUE!';
+  $('#qSaud').textContent='FALTA UM TOQUE, '+soPrimeiro(nome).toUpperCase()+'!';
   $('#qPremio').textContent=premio.nome;$('#qCod').textContent=codigo;
   $('#qVal').textContent='VALE ATÉ '+validade.toLocaleDateString('pt-BR');
   let av=premio.regra||'Apresente o código no caixa.';
@@ -650,8 +652,8 @@ function pResumo(){
    (Object.keys(por).sort((a,b)=>por[b]-por[a]).map(k=>'<div class="bar"><span>'+esc(k)+'</span><div class="t"><i style="width:'+(por[k]/mx*100)+'%"></i></div><b>'+por[k]+'</b></div>').join('')||'<p class="note">Nenhum giro ainda.</p>')+'</div>';
 }
 function pGanh(){const g=ganhadoras();
-  $('#aba-ganhadoras').innerHTML=g.length?'<div class="tablewrap"><table><thead><tr><th>DATA</th><th>PRÊMIO</th><th>CÓDIGO</th><th>SITUAÇÃO</th></tr></thead><tbody>'+
-   g.map(r=>'<tr><td>'+esc(r.data)+'</td><td>'+esc(r.premio)+'</td><td class="code">'+esc(r.codigo)+'</td><td>'+(r.fone||r.origem==='Cupom exibido'?'Pegou o cupom':'<span style="color:var(--muted)">Só girou</span>')+'</td></tr>').join('')+'</tbody></table></div>'
+  $('#aba-ganhadoras').innerHTML=g.length?'<div class="tablewrap"><table><thead><tr><th>DATA</th><th>NOME</th><th>PRÊMIO</th><th>CÓDIGO</th><th>SITUAÇÃO</th></tr></thead><tbody>'+
+   g.map(r=>'<tr><td>'+esc(r.data)+'</td><td>'+esc(r.nome||'—')+'</td><td>'+esc(r.premio)+'</td><td class="code">'+esc(r.codigo)+'</td><td>'+(r.fone||r.origem==='Cupom exibido'?'Pegou o cupom':'<span style="color:var(--muted)">Só girou</span>')+'</td></tr>').join('')+'</tbody></table></div>'
    :'<p class="note">Nenhum giro ainda.</p>'}
 const ICONES=['porcento','gota','nota','mascara','vela','caminhao','sacola','coracao','estrela'];
 function salvarPremios(){gravar(K_PREM,premios);redesenharTudo()}
@@ -694,7 +696,7 @@ function pAj(){
    f('validadeDias','Validade do cupom (dias)','number','min="1"')+
    f('segundosPremio','Tela do QR fecha em (segundos)','number','min="15"')+f('segundosOcioso','Volta ao início se ninguém mexer (segundos)','number','min="20"')+
    '<label>Tela do cupom<select id="selModo" style="width:100%;font:inherit;font-size:15px;letter-spacing:0;text-transform:none;padding:9px 10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"><option value="auto">Automático (celular = botão, totem = QR)</option><option value="totem">Sempre QR code (totem)</option><option value="celular">Sempre botão do WhatsApp</option></select></label></div>'+
-   '<label class="note" style="display:grid;gap:6px;margin-top:6px">MENSAGEM QUE A CLIENTE ENVIA (use {PREMIO} e {CODIGO})<input data-k="mensagemWhats" type="text" value="'+esc(aj.mensagemWhats)+'" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"></label>';
+   '<label class="note" style="display:grid;gap:6px;margin-top:6px">MENSAGEM QUE A CLIENTE ENVIA (use {NOME} {PREMIO} {CODIGO})<input data-k="mensagemWhats" type="text" value="'+esc(aj.mensagemWhats)+'" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"></label>';
   const sm=$('#selModo');sm.value=aj.modo||'auto';sm.onchange=()=>{aj.modo=sm.value;gravar(K_AJ,aj);toast('Salvo')};
   $('#aba-ajustes').querySelectorAll('input[data-k]').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k;let v=inp.value.trim();if(inp.type==='number')v=Math.max(+inp.min||0,+v||0);if(k==='pinAdmin'&&!/^\d{4,8}$/.test(v)){toast('A senha precisa ter de 4 a 8 números');inp.value=aj.pinAdmin;return}aj[k]=v;gravar(K_AJ,aj);toast('Salvo')});
 }
