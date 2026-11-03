@@ -255,7 +255,7 @@ td.code{font-family:var(--display);letter-spacing:.14em;font-size:17px}
 
 <!-- 2. ROLETA -->
 <section class="screen" id="s-roleta" hidden>
-  <div class="steps"><i class="on"></i><i></i><i></i>&nbsp;PASSO 1 DE 3</div>
+  <div class="steps"><i class="on"></i><i></i>&nbsp;PASSO 1 DE 2</div>
   <h1 class="h1" style="font-size:calc(var(--u)*11)">BOA <em>SORTE!</em></h1>
   <div class="wheel big" id="wGo"><div class="halo"></div><canvas class="disc"></canvas><canvas class="rim"></canvas>
     <svg class="ptr" id="ptr" viewBox="0 0 60 84" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0A8"/><stop offset=".5" stop-color="#FFC72C"/><stop offset="1" stop-color="#9A7000"/></linearGradient></defs><path d="M30 82 L5 22 A27 27 0 0 1 55 22 Z" fill="url(#pg)" stroke="#5c4300" stroke-width="2.5"/><circle cx="30" cy="25" r="10" fill="#E63329" stroke="#6B0E08" stroke-width="2"/><circle cx="27" cy="22" r="3" fill="#fff" opacity=".7"/></svg>
@@ -267,7 +267,7 @@ td.code{font-family:var(--display);letter-spacing:.14em;font-size:17px}
 <!-- 3. PRÊMIO -->
 <section class="screen" id="s-premio" hidden>
   <div class="rays"></div>
-  <div class="steps"><i class="on"></i><i class="on"></i><i></i>&nbsp;PASSO 2 DE 3</div>
+  <div class="steps"><i class="on"></i><i class="on"></i>&nbsp;PASSO 2 DE 2</div>
   <p class="eyebrow" id="pTitulo">VOCÊ GANHOU</p>
   <div class="ticket">
     <div class="ico" id="pIco"><img alt=""></div>
@@ -276,8 +276,8 @@ td.code{font-family:var(--display);letter-spacing:.14em;font-size:17px}
     <div class="cut"></div>
     <div class="prize-rule" id="pRegra"></div>
   </div>
-  <button class="cta pulse" id="btnValidar" type="button">VALIDAR MEU CUPOM</button>
-  <p class="fine">Falta só um passo para liberar o cupom</p>
+  <button class="cta pulse" id="btnValidar" type="button">PEGAR MEU CUPOM</button>
+  <p class="fine">Toque para gerar o seu cupom</p>
 </section>
 
 <!-- 4. CADASTRO -->
@@ -363,7 +363,7 @@ const PADRAO = [
  {curto:'KIT VIP',chance:3,tipo:'produto',custo:60,destaque:true,nome:'KIT VIP',sub:'Kit VIP montado pela casa',regra:'Sorte grande! Retire o kit no caixa em compras a partir de R$ 100.',icone:'sacola'}
 ];
 const AJ_PADRAO = {validadeDias:30,bloqueioDias:30,segundosPremio:45,segundosOcioso:60,modo:'auto',pinAdmin:'2580',whatsappLoja:'5568992822275',
-  mensagemWhats:'Roleta Las Vegas! Nome: {NOME} | Zap: {ZAP} | Nasc: {NASC} | Premio: {PREMIO} | Cod: {CODIGO}',idadeMinima:18};
+  mensagemWhats:'Oi! Ganhei na Roleta Las Vegas 🎰 Prêmio: {PREMIO} | Código: {CODIGO}',idadeMinima:18};
 const K_CAD='lv_roleta_cadastros', K_OLD='lv_roleta_config', K_PREM='lv_roleta_premios_v2', K_AJ='lv_roleta_ajustes_v2', K_SOM='lv_roleta_som';
 
 const ler=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
@@ -377,6 +377,7 @@ function carregarPremios(){
 }
 let premios=carregarPremios();
 let aj=Object.assign({},AJ_PADRAO,ler(K_AJ,{}));
+if(/\{NOME\}|\{ZAP\}|\{NASC\}/.test(aj.mensagemWhats))aj.mensagemWhats=AJ_PADRAO.mensagemWhats;
 let som=ler(K_SOM,true)!==false;
 
 /* ================= ÍCONES ================= */
@@ -489,14 +490,14 @@ document.addEventListener('contextmenu',e=>{if($('#admin').hidden)e.preventDefau
 
 /* atração: vitrine e ganhadoras */
 function cadastros(){const l=ler(K_CAD,[]);return Array.isArray(l)?l:[]}
-function ganhadoras(){return cadastros().filter(r=>r.fone).sort((a,b)=>b.ts-a.ts)}
+function ganhadoras(){return cadastros().filter(r=>r.codigo).sort((a,b)=>b.ts-a.ts)}
 const soPrimeiro=n=>{const p=String(n||'').trim().split(' ')[0]||'';return p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pintarAtracao(){
   const items=premios.map(p=>'<span><i></i>'+(p.destaque?'<b>'+esc(p.nome)+'</b>':esc(p.nome))+'</span>').join('');
   $('#track').innerHTML=items+items;
   const g=ganhadoras().slice(0,4);$('#winners').hidden=!g.length;
-  $('#winRow').innerHTML=g.map(r=>'<span>'+esc(soPrimeiro(r.nome))+' · <b>'+esc(r.premio)+'</b></span>').join('');
+  $('#winRow').innerHTML=g.map(r=>'<span>'+(r.nome?esc(soPrimeiro(r.nome))+' · ':'')+'<b>'+esc(r.premio)+'</b></span>').join('');
 }
 
 /* ================= GIRO ================= */
@@ -536,7 +537,7 @@ function revelar(){
   $('#btnGirar').disabled=false;$('#dica').textContent='Arraste a roleta com o dedo ou toque em GIRAR';
   ir('premio');sVitoria(!!premio.destaque);confete(premio.destaque?260:160);
 }
-$('#btnValidar').onclick=()=>{sClique();campo='nome';pintarCad();ir('cadastro')};
+$('#btnValidar').onclick=()=>{sClique();atualizarGiro({origem:'Cupom exibido'});sVitoria(false);mostrarQR()};
 
 /* ================= CADASTRO ================= */
 const mFone=d=>!d?'':d.length<=2?'('+d:d.length<=7?'('+d.slice(0,2)+') '+d.slice(2):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
@@ -587,7 +588,7 @@ let iConta=null;
 function ehTotem(){if(aj.modo==='totem')return true;if(aj.modo==='celular')return false;
   const tela=Math.min(screen.width,screen.height);return !(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&tela<700)}
 function mostrarQR(){
-  $('#qSaud').textContent='FALTA UM TOQUE, '+soPrimeiro(nome).toUpperCase()+'!';
+  $('#qSaud').textContent='FALTA UM TOQUE!';
   $('#qPremio').textContent=premio.nome;$('#qCod').textContent=codigo;
   $('#qVal').textContent='VALE ATÉ '+validade.toLocaleDateString('pt-BR');
   let av=premio.regra||'Apresente o código no caixa.';
@@ -637,21 +638,21 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){s
 function aba(n){$$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.aba===n));$$('.aba').forEach(a=>a.hidden=a.id!=='aba-'+n);({resumo:pResumo,ganhadoras:pGanh,premios:pPrem,ajustes:pAj})[n]()}
 const reais=v=>'R$ '+(+v||0).toFixed(2).replace('.',',');
 function pResumo(){
-  const l=cadastros(),hoje=new Date().toDateString(),dia=l.filter(r=>new Date(r.ts).toDateString()===hoje).length,comp=l.filter(r=>r.fone).length;
-  const gasto=l.filter(r=>r.fone).reduce((s,r)=>s+(+r.custo||0),0),soma=premios.reduce((s,p)=>s+(+p.chance||0),0);
+  const l=cadastros(),hoje=new Date().toDateString(),dia=l.filter(r=>new Date(r.ts).toDateString()===hoje).length,comp=l.filter(r=>r.fone||r.origem==='Cupom exibido').length;
+  const gasto=l.filter(r=>r.fone||r.origem==='Cupom exibido').reduce((s,r)=>s+(+r.custo||0),0),soma=premios.reduce((s,p)=>s+(+p.chance||0),0);
   const medio=soma?premios.reduce((s,p)=>s+(+p.chance||0)/soma*(+p.custo||0),0):0;
   const por={};l.forEach(r=>por[r.premio]=(por[r.premio]||0)+1);const mx=Math.max(1,...Object.values(por));
   $('#aba-resumo').innerHTML='<div class="kpis">'+
-   [['Giros hoje',dia],['Total de giros',l.length],['Completaram o cadastro',comp+' <small style="font-size:18px;color:var(--muted)">'+(l.length?Math.round(comp*100/l.length):0)+'%</small>'],['Giraram e não cadastraram',l.length-comp],
-    ['Custo médio por giro',reais(medio)],['Custo dos cupons validados',reais(gasto)]].map(k=>'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('')+
+   [['Giros hoje',dia],['Total de giros',l.length],['Pegaram o cupom',comp+' <small style="font-size:18px;color:var(--muted)">'+(l.length?Math.round(comp*100/l.length):0)+'%</small>'],['Giraram e não pegaram',l.length-comp],
+    ['Custo médio por giro',reais(medio)],['Custo dos cupons gerados',reais(gasto)]].map(k=>'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('')+
    '<div class="kpi '+(soma===100?'ok':'warn')+'"><b>'+soma+'%</b><span>Soma das chances'+(soma===100?'':' (ajuste para 100%)')+'</span></div></div>'+
    '<h3 class="note" style="margin-top:8px;letter-spacing:.14em;text-transform:uppercase">Prêmios sorteados</h3><div class="bars">'+
    (Object.keys(por).sort((a,b)=>por[b]-por[a]).map(k=>'<div class="bar"><span>'+esc(k)+'</span><div class="t"><i style="width:'+(por[k]/mx*100)+'%"></i></div><b>'+por[k]+'</b></div>').join('')||'<p class="note">Nenhum giro ainda.</p>')+'</div>';
 }
 function pGanh(){const g=ganhadoras();
-  $('#aba-ganhadoras').innerHTML=g.length?'<div class="tablewrap"><table><thead><tr><th>DATA</th><th>NOME</th><th>WHATSAPP</th><th>IDADE</th><th>PRÊMIO</th><th>CÓDIGO</th><th>REPETIDO</th></tr></thead><tbody>'+
-   g.map(r=>'<tr><td>'+esc(r.data)+'</td><td>'+esc(r.nome)+'</td><td>'+esc(r.foneFormatado)+'</td><td>'+esc(r.idade)+'</td><td>'+esc(r.premio)+'</td><td class="code">'+esc(r.codigo)+'</td><td>'+(r.repetido==='sim'?'<span style="color:#ff7466">sim</span>':'não')+'</td></tr>').join('')+'</tbody></table></div>'
-   :'<p class="note">Nenhuma ganhadora com cadastro completo ainda.</p>'}
+  $('#aba-ganhadoras').innerHTML=g.length?'<div class="tablewrap"><table><thead><tr><th>DATA</th><th>PRÊMIO</th><th>CÓDIGO</th><th>SITUAÇÃO</th></tr></thead><tbody>'+
+   g.map(r=>'<tr><td>'+esc(r.data)+'</td><td>'+esc(r.premio)+'</td><td class="code">'+esc(r.codigo)+'</td><td>'+(r.fone||r.origem==='Cupom exibido'?'Pegou o cupom':'<span style="color:var(--muted)">Só girou</span>')+'</td></tr>').join('')+'</tbody></table></div>'
+   :'<p class="note">Nenhum giro ainda.</p>'}
 const ICONES=['porcento','gota','nota','mascara','vela','caminhao','sacola','coracao','estrela'];
 function salvarPremios(){gravar(K_PREM,premios);redesenharTudo()}
 function pPrem(){
@@ -690,11 +691,10 @@ function subirFoto(i,arq){if(!arq)return;const fr=new FileReader();fr.onload=()=
 function pAj(){
   const f=(k,l,t,extra)=>'<label>'+l+'<input data-k="'+k+'" type="'+(t||'text')+'" value="'+esc(aj[k])+'" '+(extra||'')+'></label>';
   $('#aba-ajustes').innerHTML='<div class="cfg">'+f('whatsappLoja','WhatsApp da loja (com 55 e DDD)','text','inputmode="numeric"')+f('pinAdmin','Senha do painel','text','inputmode="numeric" maxlength="8"')+
-   f('validadeDias','Validade do cupom (dias)','number','min="1"')+f('bloqueioDias','1 cupom por WhatsApp a cada (dias)','number','min="0"')+
+   f('validadeDias','Validade do cupom (dias)','number','min="1"')+
    f('segundosPremio','Tela do QR fecha em (segundos)','number','min="15"')+f('segundosOcioso','Volta ao início se ninguém mexer (segundos)','number','min="20"')+
-   f('idadeMinima','Idade mínima','number','min="18"')+
    '<label>Tela do cupom<select id="selModo" style="width:100%;font:inherit;font-size:15px;letter-spacing:0;text-transform:none;padding:9px 10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"><option value="auto">Automático (celular = botão, totem = QR)</option><option value="totem">Sempre QR code (totem)</option><option value="celular">Sempre botão do WhatsApp</option></select></label></div>'+
-   '<label class="note" style="display:grid;gap:6px;margin-top:6px">MENSAGEM QUE A CLIENTE ENVIA (use {NOME} {ZAP} {NASC} {PREMIO} {CODIGO})<input data-k="mensagemWhats" type="text" value="'+esc(aj.mensagemWhats)+'" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"></label>';
+   '<label class="note" style="display:grid;gap:6px;margin-top:6px">MENSAGEM QUE A CLIENTE ENVIA (use {PREMIO} e {CODIGO})<input data-k="mensagemWhats" type="text" value="'+esc(aj.mensagemWhats)+'" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"></label>';
   const sm=$('#selModo');sm.value=aj.modo||'auto';sm.onchange=()=>{aj.modo=sm.value;gravar(K_AJ,aj);toast('Salvo')};
   $('#aba-ajustes').querySelectorAll('input[data-k]').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k;let v=inp.value.trim();if(inp.type==='number')v=Math.max(+inp.min||0,+v||0);if(k==='pinAdmin'&&!/^\d{4,8}$/.test(v)){toast('A senha precisa ter de 4 a 8 números');inp.value=aj.pinAdmin;return}aj[k]=v;gravar(K_AJ,aj);toast('Salvo')});
 }
