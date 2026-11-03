@@ -382,6 +382,25 @@ function carregarPremios(){
   const old=ler(K_OLD,{})||{}; return PADRAO.map((p,i)=>Object.assign({},p,old[i]||{}));
 }
 let premios=carregarPremios();
+/* ===== SERVIDOR (Portal Equipe): sorteio, cupons e ranking ===== */
+const API='https://script.google.com/macros/s/AKfycbw_rhPwaL7Xj-Bxcc5QiLUR2kbrNy8KDdUh7V58mi0FM9UUjE32WbAcTSEuUlfeMmpX/exec';
+const K_SRV='lv_roleta_srv';
+let SRV=ler(K_SRV,null),rankingSrv=SRV&&SRV.ranking||null;
+async function apiRoleta(dados,ms){const ctl=('AbortController' in window)?new AbortController():null;const t=ctl?setTimeout(()=>ctl.abort(),ms||12000):0;
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a:'roletaTotem'},dados)),signal:ctl&&ctl.signal});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro no servidor');return j}finally{clearTimeout(t)}}
+function usarSrv(j){
+  if(!j||!Array.isArray(j.premios)||j.premios.length<2)return;
+  const fotos={};premios.forEach(p=>{if(p.img)fotos[p.nome]=p.img});
+  const mudou=JSON.stringify(j.premios)!==JSON.stringify((SRV&&SRV.premios)||null)||!premiosDoSrv;
+  SRV=j;gravar(K_SRV,j);rankingSrv=j.ranking||rankingSrv;
+  if(mudou){premios=j.premios.map(p=>Object.assign({},p,fotos[p.nome]?{img:fotos[p.nome]}:{}));premiosDoSrv=true;redesenharTudo()}
+  if(tela==='atracao')pintarAtracao();
+}
+let premiosDoSrv=false;
+if(SRV&&Array.isArray(SRV.premios)&&SRV.premios.length>=2){const fotos={};premios.forEach(p=>{if(p.img)fotos[p.nome]=p.img});premios=SRV.premios.map(p=>Object.assign({},p,fotos[p.nome]?{img:fotos[p.nome]}:{}));premiosDoSrv=true}
+let srvAusente=false;
+async function atualizarSrv(){try{usarSrv(await apiRoleta({}));srvAusente=false}catch(e){if(e&&e.name!=='AbortError'&&!/fetch|network|Failed|Load/i.test(e.message||''))srvAusente=true}}
+setInterval(()=>{if(tela==='atracao'&&!girando)atualizarSrv()},60000);
 let aj=Object.assign({},AJ_PADRAO,ler(K_AJ,{}));
 if(/\{ZAP\}|\{NASC\}/.test(aj.mensagemWhats))aj.mensagemWhats=AJ_PADRAO.mensagemWhats;
 let som=ler(K_SOM,true)!==false;
@@ -502,7 +521,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function pintarAtracao(){
   const items=premios.map(p=>'<span><i></i>'+(p.destaque?'<b>'+esc(p.nome)+'</b>':esc(p.nome))+'</span>').join('');
   $('#track').innerHTML=items+items;
-  const g=ganhadoras().filter(r=>r.nome).slice(0,5);$('#winners').hidden=!g.length;$('#s-atracao').classList.toggle('rank',!!g.length);
+  const g=(rankingSrv||ganhadoras().filter(r=>r.nome)).slice(0,5);$('#winners').hidden=!g.length;$('#s-atracao').classList.toggle('rank',!!g.length);
   $('#winRow').innerHTML=g.map(r=>'<span>'+(r.nome?esc(soPrimeiro(r.nome))+' · ':'')+'<b>'+esc(r.premio)+'</b></span>').join('');
 }
 
@@ -512,7 +531,8 @@ $('#btnCancelar').onclick=()=>{if(!girando)voltarInicio()};
 $('#btnGirar').onclick=()=>{sClique();girar(.55)};
 function sortear(){const t=premios.reduce((s,p)=>s+Math.max(0,+p.chance||0),0);if(t<=0)return Math.floor(Math.random()*premios.length);let r=Math.random()*t;for(let i=0;i<premios.length;i++){r-=Math.max(0,+premios[i].chance||0);if(r<0)return i}return premios.length-1}
 let rafGiro=0;
-function girar(forca){
+let giroSrv=null;
+function girarLocal(forca){
   if(girando)return;girando=true;$('#btnGirar').disabled=true;modoLuz='rapido';
   const n=premios.length,fat=360/n,F=Math.max(.28,Math.min(1,forca||.55)),idx=sortear();premio=premios[idx];
   const voltas=Math.round(4+F*6),dur=(3.6+F*2.6)*1000*(reduz?.3:1),jit=(Math.random()-.5)*fat*.55,centro=idx*fat+fat/2;
@@ -524,6 +544,36 @@ function girar(forca){
     const casa=Math.floor(rot/fat);if(casa!==ult){ult=casa;sTique(1-p);ptr.classList.remove('kick');void ptr.offsetWidth;ptr.classList.add('kick')}
     if(p<1)rafGiro=requestAnimationFrame(passo);else{rot=alvo;girando=false;setTimeout(revelar,350)}})(t0);
 }
+function girar(forca){
+  if(srvAusente&&!girando){giroSrv=null;return girarLocal(forca)}
+  if(girando)return;girando=true;$('#btnGirar').disabled=true;modoLuz='rapido';giroSrv=null;
+  const F=Math.max(.28,Math.min(1,forca||.55)),vMax=(.55+F*.6)*(reduz?2:1),t0=performance.now(),ptr=$('#ptr');
+  $('#dica').textContent='Girando…';sWhoosh();
+  let resposta=null,erroGiro=null,tPrev=t0,ult=Math.floor(rot/(360/premios.length)),fase=null;
+  apiRoleta({op:'girar',aparelho:ehTotem()?'totem':'celular'},15000).then(r=>{resposta=r}).catch(e=>{erroGiro=e});
+  function tique(p){const fat=360/premios.length,casa=Math.floor(rot/fat);if(casa!==ult){ult=casa;sTique(p);ptr.classList.remove('kick');void ptr.offsetWidth;ptr.classList.add('kick')}}
+  (function passo(agora){
+    const dt=Math.min(50,agora-tPrev);tPrev=agora;
+    if(!fase){ /* gira livre enquanto o servidor sorteia */
+      const v=vMax*Math.min(1,(agora-t0)/350);rot+=v*dt;aplicarRot();tique(.9);
+      if(erroGiro){fase={erro:true,de:rot,v,t:agora,dur:1600,S:v*1600/3}}
+      else if(resposta&&agora-t0>900){
+        let idx=premios.findIndex(p=>p.nome===resposta.premio.nome);if(idx<0)idx=Math.min(resposta.indice,premios.length-1);
+        premio=Object.assign({},premios[idx],resposta.premio,premios[idx].img?{img:premios[idx].img}:{});giroSrv=resposta;
+        const fat=360/premios.length,jit=(Math.random()-.5)*fat*.55,base=v*(3600+F*2200)/3;
+        let alvoMod=(-(idx*fat+fat/2)-jit)%360;if(alvoMod<0)alvoMod+=360;
+        let delta=(alvoMod-((rot+base)%360+360)%360)%360;if(delta<0)delta+=360;
+        const S=base+delta;fase={de:rot,S,t:agora,dur:3*S/Math.max(.05,v)};
+      }
+      rafGiro=requestAnimationFrame(passo);return;
+    }
+    const p=Math.min(1,(agora-fase.t)/fase.dur),e=1-Math.pow(1-p,3);rot=fase.de+fase.S*e;aplicarRot();tique(1-p);
+    if(p<1){rafGiro=requestAnimationFrame(passo);return}
+    girando=false;$('#btnGirar').disabled=false;
+    if(fase.erro){modoLuz='lento';sErro();$('#dica').textContent=/minuto/.test(erroGiro.message)?erroGiro.message:'Sem conexão agora 😕 Tente de novo ou chame uma vendedora.';return}
+    setTimeout(revelar,350);
+  })(t0);
+}
 /* arrastar com o dedo */
 let arraste=null;const wGo=$('#wGo');
 const angDe=(ev,b)=>Math.atan2(ev.clientY-(b.top+b.height/2),ev.clientX-(b.left+b.width/2))*180/Math.PI;
@@ -534,7 +584,7 @@ wGo.addEventListener('pointerup',soltar);wGo.addEventListener('pointercancel',so
 
 function gerarCodigo(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='LV';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
 function revelar(){
-  codigo=gerarCodigo();validade=new Date(Date.now()+aj.validadeDias*864e5);
+  if(giroSrv){codigo=giroSrv.codigo;validade=new Date(giroSrv.validade+'T12:00:00')}else{codigo=gerarCodigo();validade=new Date(Date.now()+aj.validadeDias*864e5)}
   const l=cadastros();l.push({ts:Date.now(),data:new Date().toLocaleString('pt-BR'),nome:'',fone:'',foneFormatado:'',nasc:'',idade:'',premio:premio.nome,tipo:premio.tipo||'',custo:premio.custo||0,codigo,origem:'Girou e nao completou',aceiteWhatsapp:'',repetido:''});
   gravar(K_CAD,l);indice=l.length-1;
   $('#pTitulo').textContent=premio.destaque?'SORTE GRANDE! VOCÊ GANHOU':'VOCÊ GANHOU';
@@ -579,11 +629,13 @@ $('#btnConfirmar').onclick=()=>{
   if(!formOk()){sErro();$('#erro').textContent='Escreva seu primeiro nome.';return}
   nome=nome.trim().split(' ')[0];repetido=false;
   atualizarGiro({nome,origem:'Cupom exibido'});
+  const cod=codigo;apiRoleta({op:'nome',codigo:cod,nome}).then(r=>{if(r.ranking)rankingSrv=r.ranking;if(SRV){SRV.ranking=rankingSrv;gravar(K_SRV,SRV)}}).catch(()=>{});
+  if(rankingSrv){rankingSrv=[{nome:soPrimeiro(nome),premio:premio.nome}].concat(rankingSrv).slice(0,5)}
   sVitoria(false);mostrarQR();
 };
 
 /* ================= QR ================= */
-function linkWhats(d){d=d||{nome,fone,nasc,premio:premio&&premio.nome,codigo};
+function linkWhats(d){d=d||{nome,fone,nasc,premio:premio&&premio.nome,codigo};if(SRV&&SRV.mensagem){aj.mensagemWhats=SRV.mensagem;aj.whatsappLoja=SRV.whatsapp||aj.whatsappLoja}
   const msg=String(aj.mensagemWhats).replace('{NOME}',String(d.nome).trim().slice(0,28)).replace('{ZAP}',mFone(d.fone)).replace('{NASC}',mNasc(d.nasc)).replace('{PREMIO}',d.premio||'').replace('{CODIGO}',d.codigo);
   return 'https://wa.me/'+String(aj.whatsappLoja).replace(/\D/g,'')+'?text='+encodeURIComponent(msg)}
 let iConta=null;
@@ -646,8 +698,8 @@ function pResumo(){
   const por={};l.forEach(r=>por[r.premio]=(por[r.premio]||0)+1);const mx=Math.max(1,...Object.values(por));
   $('#aba-resumo').innerHTML='<div class="kpis">'+
    [['Giros hoje',dia],['Total de giros',l.length],['Pegaram o cupom',comp+' <small style="font-size:18px;color:var(--muted)">'+(l.length?Math.round(comp*100/l.length):0)+'%</small>'],['Giraram e não pegaram',l.length-comp],
-    ['Custo médio por giro',reais(medio)],['Custo dos cupons gerados',reais(gasto)]].map(k=>'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('')+
-   '<div class="kpi '+(soma===100?'ok':'warn')+'"><b>'+soma+'%</b><span>Soma das chances'+(soma===100?'':' (ajuste para 100%)')+'</span></div></div>'+
+    ].map(k=>'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('')+'</div>'+
+   '<p class="note">Estes números são só deste aparelho. Os cupons de todas as roletas (totem e celular), quem usou e em qual venda ficam no <b>Portal › Administração › Roletas</b>.</p>'+
    '<h3 class="note" style="margin-top:8px;letter-spacing:.14em;text-transform:uppercase">Prêmios sorteados</h3><div class="bars">'+
    (Object.keys(por).sort((a,b)=>por[b]-por[a]).map(k=>'<div class="bar"><span>'+esc(k)+'</span><div class="t"><i style="width:'+(por[k]/mx*100)+'%"></i></div><b>'+por[k]+'</b></div>').join('')||'<p class="note">Nenhum giro ainda.</p>')+'</div>';
 }
@@ -658,45 +710,22 @@ function pGanh(){const g=ganhadoras();
 const ICONES=['porcento','gota','nota','mascara','vela','caminhao','sacola','coracao','estrela'];
 function salvarPremios(){gravar(K_PREM,premios);redesenharTudo()}
 function pPrem(){
-  const soma=premios.reduce((s,p)=>s+(+p.chance||0),0);
-  $('#aba-premios').innerHTML='<div class="sum '+(soma===100?'':'bad')+'">Soma das chances: <b>'+soma+'%</b>'+(soma===100?' ✓':' — o ideal é 100%')+'</div>'+
+  $('#aba-premios').innerHTML='<div class="sum">Prêmios, chances e regras agora são editados no <b>Portal da equipe › Administração › Roletas</b> e valem para o totem e o celular. Aqui dá só para trocar a foto de cada prêmio neste aparelho.</div>'+
    '<div style="display:grid;gap:12px">'+premios.map((p,i)=>'<div class="prod" data-i="'+i+'"><div class="pic '+(p.img?'foto':'')+'"><img alt="" src="'+srcPremio(p)+'"></div><div class="grid">'+
-    '<label>Nome do prêmio<input type="text" data-f="nome" maxlength="28" value="'+esc(p.nome)+'"></label>'+
-    '<label>Texto na roleta (/ quebra linha)<input type="text" data-f="curto" maxlength="24" value="'+esc(String(p.curto).replace(/\n/g,' / '))+'"></label>'+
-    '<label>Detalhe<input type="text" data-f="sub" maxlength="48" value="'+esc(p.sub||'')+'"></label>'+
-    '<label>Regra de resgate<input type="text" data-f="regra" maxlength="120" value="'+esc(p.regra||'')+'"></label>'+
-    '<label>Chance %<input type="number" data-f="chance" min="0" max="100" value="'+(+p.chance||0)+'"></label>'+
-    '<label>Custo R$<input type="number" data-f="custo" min="0" step="0.5" value="'+(+p.custo||0)+'"></label>'+
-    '<div class="tools"><button type="button" class="chip '+(p.destaque?'on':'')+'" data-a="destaque">★ Destaque</button>'+
-    '<button type="button" class="chip" data-a="icone">Trocar ícone</button>'+
-    '<label class="chip">Trocar foto<input type="file" accept="image/*" data-a="foto"></label>'+
-    (p.img?'<button type="button" class="chip" data-a="semfoto">Usar ícone</button>':'')+
-    '<button type="button" class="chip danger" data-a="remover">Remover</button></div></div></div>').join('')+'</div>'+
-   '<div class="btnrow" style="justify-content:flex-start;margin-top:12px"><button class="btn" type="button" id="addPrem">+ Adicionar prêmio</button><button class="btn" type="button" id="resetPrem">Restaurar padrão</button></div>'+
-   '<p class="note">Tudo é salvo na hora, neste totem.</p>';
+    '<div><b style="font-size:16px">'+esc(p.nome)+'</b><div class="note">'+esc(p.regra||p.sub||'')+'</div></div>'+
+    '<div class="tools"><label class="chip">Trocar foto<input type="file" accept="image/*" data-a="foto"></label>'+(p.img?'<button type="button" class="chip" data-a="semfoto">Usar ícone</button>':'')+'</div></div></div>').join('')+'</div>';
   const box=$('#aba-premios');
-  box.querySelectorAll('input[data-f]').forEach(inp=>inp.onchange=()=>{const i=+inp.closest('.prod').dataset.i,f=inp.dataset.f;let v=inp.value;
-    if(f==='chance')v=Math.max(0,Math.min(100,+v||0));else if(f==='custo')v=Math.max(0,+v||0);else if(f==='curto')v=v.replace(/ *\/ */g,'\n').toUpperCase();
-    premios[i][f]=v;salvarPremios();if(f==='chance')pPrem()});
   box.querySelectorAll('[data-a]').forEach(b=>{const i=+b.closest('.prod').dataset.i,a=b.dataset.a;
     if(a==='foto'){b.onchange=()=>subirFoto(i,b.files&&b.files[0]);return}
-    b.onclick=()=>{sTecla();const p=premios[i];
-      if(a==='destaque')p.destaque=!p.destaque;
-      else if(a==='icone')p.icone=ICONES[(ICONES.indexOf(p.icone)+1)%ICONES.length];
-      else if(a==='semfoto')delete p.img;
-      else if(a==='remover'){if(premios.length<=4){toast('A roleta precisa de pelo menos 4 prêmios');return}if(b.dataset.armado!=='1'){b.dataset.armado='1';b.textContent='Toque de novo';setTimeout(()=>{b.dataset.armado='';b.textContent='Remover'},2500);return}premios.splice(i,1)}
-      salvarPremios();pPrem()}});
-  $('#addPrem').onclick=()=>{if(premios.length>=14){toast('Máximo de 14 prêmios');return}premios.push({curto:'NOVO',chance:0,tipo:'produto',custo:0,nome:'NOVO PRÊMIO',sub:'',regra:'Retire no caixa.',icone:'estrela'});salvarPremios();pPrem()};
-  const rb=$('#resetPrem');rb.onclick=()=>{if(rb.dataset.armado!=='1'){rb.dataset.armado='1';rb.textContent='Toque de novo para restaurar';setTimeout(()=>{rb.dataset.armado='';rb.textContent='Restaurar padrão'},3000);return}premios=PADRAO.map(p=>Object.assign({},p));salvarPremios();pPrem();toast('Prêmios restaurados')};
+    b.onclick=()=>{sTecla();delete premios[i].img;salvarPremios();pPrem()}});
 }
 function subirFoto(i,arq){if(!arq)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const L=260,c=document.createElement('canvas');c.width=c.height=L;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,L,L);const s=Math.max(L/im.width,L/im.height);x.drawImage(im,(L-im.width*s)/2,(L-im.height*s)/2,im.width*s,im.height*s);premios[i].img=c.toDataURL('image/jpeg',.82);salvarPremios();pPrem();toast('Foto trocada')};im.src=fr.result};fr.readAsDataURL(arq)}
 function pAj(){
   const f=(k,l,t,extra)=>'<label>'+l+'<input data-k="'+k+'" type="'+(t||'text')+'" value="'+esc(aj[k])+'" '+(extra||'')+'></label>';
-  $('#aba-ajustes').innerHTML='<div class="cfg">'+f('whatsappLoja','WhatsApp da loja (com 55 e DDD)','text','inputmode="numeric"')+f('pinAdmin','Senha do painel','text','inputmode="numeric" maxlength="8"')+
-   f('validadeDias','Validade do cupom (dias)','number','min="1"')+
+  $('#aba-ajustes').innerHTML='<div class="cfg">'+f('pinAdmin','Senha do painel','text','inputmode="numeric" maxlength="8"')+
+   
    f('segundosPremio','Tela do QR fecha em (segundos)','number','min="15"')+f('segundosOcioso','Volta ao início se ninguém mexer (segundos)','number','min="20"')+
-   '<label>Tela do cupom<select id="selModo" style="width:100%;font:inherit;font-size:15px;letter-spacing:0;text-transform:none;padding:9px 10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"><option value="auto">Automático (celular = botão, totem = QR)</option><option value="totem">Sempre QR code (totem)</option><option value="celular">Sempre botão do WhatsApp</option></select></label></div>'+
-   '<label class="note" style="display:grid;gap:6px;margin-top:6px">MENSAGEM QUE A CLIENTE ENVIA (use {NOME} {PREMIO} {CODIGO})<input data-k="mensagemWhats" type="text" value="'+esc(aj.mensagemWhats)+'" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"></label>';
+   '<label>Tela do cupom<select id="selModo" style="width:100%;font:inherit;font-size:15px;letter-spacing:0;text-transform:none;padding:9px 10px;border-radius:10px;border:1px solid #33282b;background:#0b0809;color:var(--ink)"><option value="auto">Automático (celular = botão, totem = QR)</option><option value="totem">Sempre QR code (totem)</option><option value="celular">Sempre botão do WhatsApp</option></select></label></div>'+'<p class="note" style="margin-top:8px">WhatsApp da loja, mensagem e validade do cupom são definidos no Portal › Administração › Roletas.</p>';
   const sm=$('#selModo');sm.value=aj.modo||'auto';sm.onchange=()=>{aj.modo=sm.value;gravar(K_AJ,aj);toast('Salvo')};
   $('#aba-ajustes').querySelectorAll('input[data-k]').forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k;let v=inp.value.trim();if(inp.type==='number')v=Math.max(+inp.min||0,+v||0);if(k==='pinAdmin'&&!/^\d{4,8}$/.test(v)){toast('A senha precisa ter de 4 a 8 números');inp.value=aj.pinAdmin;return}aj[k]=v;gravar(K_AJ,aj);toast('Salvo')});
 }
@@ -709,7 +738,8 @@ const bA=$('#btnApagar');bA.onclick=()=>{if(bA.dataset.armado!=='1'){bA.dataset.
 let tT=null;function toast(m){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,2400)}
 
 /* ================= INÍCIO ================= */
-redesenharTudo();aplicarRot();ir('atracao');
+redesenharTudo();aplicarRot();ir('atracao');atualizarSrv();
+window.__roleta={premios:()=>premios,rot:()=>rot};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redesenharTudo);
 })();
 </script>
